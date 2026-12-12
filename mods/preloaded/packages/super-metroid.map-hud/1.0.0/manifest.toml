@@ -196,7 +196,7 @@ id = "super-metroid.map-hud.minimap"
 [[feature]]
 id = "dynamic-lighting"
 name = "Dynamic lighting"
-description = "Soft suit and projectile lights illuminate nearby surfaces during gameplay. Light can pass through walls."
+description = "Visor, scenery and projectile lights during gameplay. Light can pass through walls."
 group = "HUD"
 default_enabled = false
 presentation_only = true
@@ -205,7 +205,7 @@ presentation_only = true
 feature = "dynamic-lighting"
 id = "ambient"
 label = "Ambient lighting"
-description = "Classic keeps suit and shot lights only. Atmospheric adds area colors and liquid reflections. Deep doubles the effect."
+description = "Classic keeps the original suit and shot lights. Atmospheric dims scenery and adds colored glow. Deep has darker shadows and stronger highlights."
 type = "choice"
 default = "atmospheric"
 [[option.choice]]

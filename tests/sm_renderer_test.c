@@ -147,7 +147,12 @@ static void sight_mask_pixels(void) {
   assert(SmRendererSightOccluded(163,100) && SmRendererSightOccluded(163,107));
   assert(!SmRendererSightOccluded(164,100) && !SmRendererSightOccluded(162,100));
   assert(!SmRendererSightOccluded(163,99) && !SmRendererSightOccluded(-1,100));
-  SmRendererRequireSightMask(false);assert(!SmRendererSightOccluded(163,100));
+  SmRendererRequireLightingMask(true);
+  SmRendererRequireSightMask(false);
+  assert(SmRendererNeedsSightMask() && SmRendererDraw(output,view,false,1));
+  assert(SmRendererSightOccluded(163,100));
+  SmRendererRequireLightingMask(false);
+  assert(!SmRendererNeedsSightMask() && !SmRendererSightOccluded(163,100));
   ResetFixtureRenderer();
 }
 

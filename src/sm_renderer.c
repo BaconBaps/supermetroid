@@ -20,14 +20,18 @@
 #include <math.h>
 #include <stddef.h>
 static bool hd_enabled;
-static bool sight_mask_enabled;
+static bool sight_mask_enabled, lighting_mask_enabled;
 static int sight_mask_width;
 static uint8_t sight_mask[SM_MAX_WIDTH * SM_HEIGHT];
 void SmRendererRequireSightMask(bool enabled) {
   sight_mask_enabled = enabled;
   sight_mask_width = 0;
 }
-bool SmRendererNeedsSightMask(void) { return sight_mask_enabled; }
+void SmRendererRequireLightingMask(bool enabled) {
+  lighting_mask_enabled = enabled;
+  sight_mask_width = 0;
+}
+bool SmRendererNeedsSightMask(void) { return sight_mask_enabled || lighting_mask_enabled; }
 bool SmRendererSightOccluded(int x, int y) {
   return x >= 0 && x < sight_mask_width && y >= 0 && y < SM_HEIGHT &&
       sight_mask[y * SM_MAX_WIDTH + x] != 0;
@@ -2879,7 +2883,7 @@ static bool native_world(uint32_t *out,SmViewport view,bool hud_anchored,const S
       }
       uint16_t object=objects[sx];unsigned palette=owners[sx];
       if (player[sx] && player[sx]>=object) { object=player[sx];palette=SM_ROOM_RESIDENTS; }
-      if (sight_mask_enabled) {
+      if (SmRendererNeedsSightMask()) {
         sight_mask_width = view.width;
         sight_mask[y * SM_MAX_WIDTH + sx] = object != 0;
       }
@@ -2897,7 +2901,7 @@ static bool native_world(uint32_t *out,SmViewport view,bool hud_anchored,const S
 
 bool SmRendererDraw(uint32_t *out, SmViewport viewport, bool hud_anchored, double alpha) {
   sight_mask_width = 0;
-  if (sight_mask_enabled) memset(sight_mask, 0, sizeof(sight_mask));
+  if (SmRendererNeedsSightMask()) memset(sight_mask, 0, sizeof(sight_mask));
   SnesHdFrameDestroy(hd_frame); hd_frame = NULL;
   memset(grapple_motion, 0, sizeof(grapple_motion));
   memset(&render_stats, 0, sizeof(render_stats));
@@ -3237,7 +3241,7 @@ bool SmRendererDraw(uint32_t *out, SmViewport viewport, bool hud_anchored, doubl
     /* Native-center reuse still owns the final colors. Decode its OBJ only
      * when a sight needs the transparent-pixel mask; no extra composition. */
     sprites(&scanout, l, object_y, object_view, objects, f, previous, alpha,
-            reuse_center && !sight_mask_enabled);
+            reuse_center && !SmRendererNeedsSightMask());
     cinematic_objects(f,l,&scanout,y,viewport,objects);
     if (gameplay_actor_state(state) && (viewport.extra || (rooms && rooms->ownership)) && renderer_rom) {
       /* Reverse $A0:884D's emission order because pixel writes overwrite.
@@ -3261,7 +3265,7 @@ bool SmRendererDraw(uint32_t *out, SmViewport viewport, bool hud_anchored, doubl
         objects[sx]=foreign_objects[sx];object_owners[sx]=(uint8_t)owner;
       }
     }
-    if (sight_mask_enabled) {
+    if (SmRendererNeedsSightMask()) {
       sight_mask_width = viewport.width;
       for (int sx = 0; sx < viewport.width; ++sx)
         sight_mask[y * SM_MAX_WIDTH + sx] = objects[sx] != 0;

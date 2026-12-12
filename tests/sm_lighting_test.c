@@ -4,7 +4,13 @@
 
 static uint8_t live[0x20000], shown[0x20000];
 static uint32_t frame[224][352];
-static bool use_shown;
+static bool use_shown, mask, fixture, sprite;
+void SmRendererRequireLightingMask(bool enabled) { mask = enabled; }
+bool SmRendererSightOccluded(int x, int y) {
+  return mask && fixture && ((x >= 86 && x <= 100 && y >= 94 && y <= 122) ||
+      (sprite && x >= 220 && x < 228 && y >= 80 && y < 88));
+}
+int snes_mod_register_reset_callback(SNESModActivationCallback cb) { (void)cb; return 1; }
 static const char *mode = "classic";
 const char *SmModOption(SmModValue *out, const char *package, const char *feature,
                         const char *option, const char *fallback) {
@@ -31,6 +37,11 @@ int snes_mod_register_presentation_plugin(const char *id, SNESModActivationCallb
 static void Render(void) {
   memset(frame, 64, sizeof(frame));
   frame[110][94] = 0xff000000;
+  if (fixture) {
+    for (int y = 80; y < 88; ++y)
+      for (int x = 220; x < 228; ++x) frame[y][x] = 0x40ff6010;
+    frame[99][96] = frame[99][97] = 0x4018d050;
+  }
   draw(&frame[0][0], 352, 342, 224, 43, live);
 }
 int main(void) {
@@ -90,5 +101,24 @@ int main(void) {
   shown[0x593] = 128;
   Render();
   assert(frame[180][5] == base);
+  shown[0x593] = shown[0x196e] = shown[0xc04] = 0;
+  shown[0xb00] = 16;
+  fixture = true;
+  Render();
+  uint32_t lit = frame[84][232], visor = frame[99][96];
+  assert(((visor >> 8) & 255) > 208);
+  assert(frame[118][93] < 0x40504040);
+  sprite = true;
+  shown[0xa1f] = 4;
+  Render();
+  assert(((lit >> 16) & 255) > ((frame[84][232] >> 16) & 255) + 8);
+  assert(((frame[99][96] >> 8) & 255) < 220);
+  assert(frame[84][222] == 0x40ff6010);
+  static uint32_t wide[SM_HEIGHT][SM_MAX_WIDTH];
+  memset(wide, 255, sizeof(wide));
+  draw(&wide[0][0], SM_MAX_WIDTH, SM_MAX_WIDTH, SM_HEIGHT, 214, live);
+  assert(wide[223][SM_MAX_WIDTH - 1] == 0xffffffffu);
+  ResetLighting();
+  assert(!mask);
   return 0;
 }

@@ -39,6 +39,7 @@ bool SmRendererGetPlayer(double alpha, SmPlayerView *player);
 bool SmRendererGetNativePlayer(const Ppu *ppu, SmPlayerView *player);
 /* Optional screen-space sight occlusion from the same decoded, interpolated
  * OBJ pixels as the displayed frame, including the native center. */
+void SmRendererRequireLightingMask(bool enabled);
 void SmRendererRequireSightMask(bool enabled);
 bool SmRendererNeedsSightMask(void);
 bool SmRendererSightOccluded(int x, int y);
