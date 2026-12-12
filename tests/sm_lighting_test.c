@@ -5,6 +5,12 @@
 static uint8_t live[0x20000], shown[0x20000];
 static uint32_t frame[224][352];
 static bool use_shown;
+static const char *mode = "classic";
+const char *SmModOption(SmModValue *out, const char *package, const char *feature,
+                        const char *option, const char *fallback) {
+  (void)out; (void)package; (void)feature; (void)option;
+  return mode ? mode : fallback;
+}
 static SmModOverlayDraw draw;
 
 bool SmDisplay_GetPlayer(SmPlayerView *out) {
@@ -55,5 +61,34 @@ int main(void) {
   Render();
   assert(frame[170][243] == base && frame[223][341] > base);
   assert(frame[223][342] == base);
+  mode = NULL;
+  ActivateLighting();
+  Render();
+  uint32_t cool = frame[180][5];
+  assert((cool & 255) > ((cool >> 16) & 255));
+  assert(frame[31][5] == base && frame[180][342] == base);
+  assert(frame[110][94] == 0xff000000 && (cool >> 24) == 64);
+  mode = "deep";
+  ActivateLighting();
+  Render();
+  assert(frame[180][5] < cool);
+  shown[0x79f] = 2;
+  Render();
+  uint32_t warm = frame[180][5];
+  assert((warm & 255) < ((warm >> 16) & 255));
+  shown[0x196e] = 2;
+  shown[0x1962] = 180;
+  Render();
+  assert(frame[180][5] > warm);
+  shown[0x1962] = 80;
+  Render();
+  assert(frame[180][5] == warm);
+  shown[0x196e] = 6;
+  shown[0x195e] = 180;
+  Render();
+  assert((frame[180][5] & 255) > (warm & 255));
+  shown[0x593] = 128;
+  Render();
+  assert(frame[180][5] == base);
   return 0;
 }

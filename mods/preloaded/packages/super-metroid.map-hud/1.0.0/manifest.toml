@@ -201,6 +201,23 @@ group = "HUD"
 default_enabled = false
 presentation_only = true
 
+[[option]]
+feature = "dynamic-lighting"
+id = "ambient"
+label = "Ambient lighting"
+description = "Classic keeps suit and shot lights only. Atmospheric adds area colors and liquid reflections. Deep doubles the effect."
+type = "choice"
+default = "atmospheric"
+[[option.choice]]
+value = "classic"
+label = "Classic"
+[[option.choice]]
+value = "atmospheric"
+label = "Atmospheric"
+[[option.choice]]
+value = "deep"
+label = "Deep"
+
 [[plugin]]
 feature = "dynamic-lighting"
 id = "super-metroid.map-hud.dynamic-lighting"

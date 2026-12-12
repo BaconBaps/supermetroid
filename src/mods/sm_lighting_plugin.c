@@ -1,3 +1,5 @@
+#include <string.h>
+#include "sm_mod_support.h"
 #include "mod_runtime.h"
 #include "sm_mod_overlay.h"
 #include "sm_display.h"
@@ -34,6 +36,55 @@ static void Light(uint32_t *pixels, int stride, int width, int height,
   }
 }
 
+/* Per-area bounced light, ordered by the room's area index. */
+static const unsigned sky[] = {
+  0x386adb, /* Crateria */
+  0x38ba76, /* Brinstar */
+  0xf05821, /* Norfair */
+  0x7853bf, /* Wrecked Ship */
+  0x179dda, /* Maridia */
+  0xb53162, /* Tourian */
+  0x628eaf, /* Ceres */
+};
+static int mood;
+
+/* Midtones receive the strongest color. Black and white stay fixed. */
+static unsigned Shade(unsigned c, unsigned tint, unsigned bounce,
+                      unsigned depth, unsigned strength) {
+  int delta = (int)tint + (int)bounce - (int)depth;
+  int change = delta * (int)strength * (int)(c * (255 - c));
+  int value = (int)c + change / 65536;
+  return value > 255 ? 255 : (unsigned)value;
+}
+
+static void Ambient(uint32_t *pixels, int stride, int width, int height,
+                    const uint8_t *ram, int camera_y) {
+  unsigned area = ram[0x079f];
+  unsigned color = area < sizeof(sky) / sizeof(*sky) ? sky[area] : 0x667799;
+  unsigned fx = Word(ram, 0x196e);
+  int surface = (int16_t)Word(ram, fx == 6 ? 0x195e : 0x1962);
+  bool liquid = surface >= 0 && (fx == 2 || fx == 4 || fx == 6);
+  unsigned reflection = fx == 6 ? 0x145478 : fx == 4 ? 0xc69b20 : 0xff5214;
+  for (int y = 32; y < height; ++y) {
+    int distance = camera_y + y - surface;
+    if (distance < 0) distance = -distance;
+    int falloff = liquid && distance < 80 ? 80 - distance : 0;
+    unsigned glow = falloff * falloff / 50;
+    unsigned depth = 50 + 34 * (y - 32) / (height - 32);
+    unsigned r = (color >> 16) / 3, g = ((color >> 8) & 255) / 3, b = (color & 255) / 3;
+    unsigned red = (reflection >> 16) * glow / 256;
+    unsigned green = ((reflection >> 8) & 255) * glow / 256;
+    unsigned blue = (reflection & 255) * glow / 256;
+    for (int x = 0; x < width; ++x) {
+      uint32_t p = pixels[y * stride + x];
+      pixels[y * stride + x] = (p & 0xff000000u) |
+          (Shade((p >> 16) & 255, r, red, depth, mood) << 16) |
+          (Shade((p >> 8) & 255, g, green, depth, mood) << 8) |
+          Shade(p & 255, b, blue, depth, mood);
+    }
+  }
+}
+
 static void DrawLighting(uint32_t *pixels, int stride, int width, int height,
                          int stage_x, const uint8_t *ram) {
   SmPlayerView player;
@@ -44,7 +95,9 @@ static void DrawLighting(uint32_t *pixels, int stride, int width, int height,
   int camera_y = shown ? player.camera_y : Word(ram, 0x0915);
   int x = shown ? player.x : (int16_t)(Word(ram, 0x0af6) - camera_x);
   int y = shown ? player.y : (int16_t)(Word(ram, 0x0afa) - camera_y);
-  Light(pixels, stride, width, height, stage_x + x, y, 68, 0x362310);
+  if (mood && !(Word(ram, 0x0592) & 0x8000))
+    Ambient(pixels, stride, width, height, ram, camera_y);
+  Light(pixels, stride, width, height, stage_x + x, y, 68 + mood * 12, 0x362310);
 
   /* Ten player projectile slots, with parallel 16-bit position/type arrays.
    * A basic beam has type zero, so use its damage field to detect activity. */
@@ -61,6 +114,10 @@ static void DrawLighting(uint32_t *pixels, int stride, int width, int height,
 }
 
 static void ActivateLighting(void) {
+  SmModValue value;
+  const char *mode = SmModOption(&value, "super-metroid.map-hud", "dynamic-lighting",
+                                 "ambient", "atmospheric");
+  mood = !strcmp(mode, "classic") ? 0 : !strcmp(mode, "deep") ? 2 : 1;
   SmModOverlayRegisterPriority(DrawLighting, -100);
 }
 

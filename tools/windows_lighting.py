@@ -71,6 +71,11 @@ def main():
     if not (SOURCE / ".git").is_dir() or subprocess.check_output(
             ["git", "remote", "get-url", "origin"], cwd=SOURCE, text=True).strip() != URL:
         sys.exit(f"Unexpected source folder at {SOURCE}. Move it aside and retry.")
+    branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=SOURCE, text=True).strip()
+    dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=SOURCE)
+    if branch != "main" or dirty:
+        sys.exit(f"Local changes or a different branch in {SOURCE}. Update manually before rebuilding.")
+    run("git", "pull", "--ff-only", "origin", "main", cwd=SOURCE)
     run("git", "submodule", "update", "--init", "--recursive", cwd=SOURCE)
     run(sys.executable, "snesrecomp/tools/build_game.py", "--title", ".", "--rom", rom,
         "--build-dir", BUILD, "--cache", ROOT / "cache", "--profile", "release", cwd=SOURCE)

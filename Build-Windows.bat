@@ -9,8 +9,10 @@ py -3.12 -V >nul 2>&1
 if errorlevel 1 (
   echo Python 3.12 with the Windows launcher is required.
   choice /m "Install Python 3.12 with WinGet"
-  if errorlevel 1 goto failed
+  if not errorlevel 1 goto failed
+  if errorlevel 2 goto failed
   winget install --exact --id Python.Python.3.12 --source winget
+  if errorlevel 1 goto failed
   echo Reopen this file after Python setup finishes.
   pause
   exit /b 1
