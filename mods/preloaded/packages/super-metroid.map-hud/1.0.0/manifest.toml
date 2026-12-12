@@ -192,3 +192,15 @@ label = "Wide"
 [[plugin]]
 feature = "minimap"
 id = "super-metroid.map-hud.minimap"
+
+[[feature]]
+id = "dynamic-lighting"
+name = "Dynamic lighting"
+description = "Soft suit and projectile lights illuminate nearby surfaces during gameplay. Light can pass through walls."
+group = "HUD"
+default_enabled = false
+presentation_only = true
+
+[[plugin]]
+feature = "dynamic-lighting"
+id = "super-metroid.map-hud.dynamic-lighting"
